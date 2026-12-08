@@ -1,0 +1,4 @@
+Backend/.env
+
+__pycache__/
+*.py[cod]
