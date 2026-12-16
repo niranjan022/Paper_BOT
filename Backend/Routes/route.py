@@ -14,6 +14,7 @@ from pathlib import Path
 from Backend.Service.file_loader_service import file_uploader_service
 from Backend.Service.papers_service import papers_service
 from Backend.Service.query_service import Query_engine
+from Backend.evaluation.evaluation_rag import RAGEvaluationService
 
 
 router = APIRouter()
@@ -107,5 +108,28 @@ async def ask_question(request: schema.QuestionRequest):
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/v1/evaluate", response_model=schema.RAGEvaluationResponse)
+async def evaluate_rag(request: schema.RAGEvaluationRequest):
+    if (
+        state.faiss_index is None
+        or not state.chunks
+        or state.embedding_model is None
+        or state.llm is None
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="The RAG pipeline is not initialized. Upload and process papers before evaluation.",
+        )
+
+    try:
+        evaluator = RAGEvaluationService()
+        evaluation = await evaluator.evaluate(request.examples)
+        return schema.RAGEvaluationResponse(**evaluation)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error occurred while evaluating the RAG: {str(e)}")
 
 
